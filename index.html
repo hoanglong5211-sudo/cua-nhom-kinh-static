@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phần mềm sản xuất cửa nhôm kính (Static HTML)</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #0f4c81;
+      --border: #d1d5db;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    .actions button {
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      margin-left: 6px;
+    }
+    .btn-light { background: #fff; color: var(--primary); }
+    .btn-accent { background: #f59e0b; color: #111827; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    main {
+      max-width: 1280px;
+      margin: 20px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 15px; border-bottom: 1px solid #e5e7eb; padding-bottom: 8px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .full { grid-column: 1 / -1; }
+    .btn-primary {
+      width: 100%;
+      margin-top: 12px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid #e5e7eb; padding: 8px 6px; text-align: left; }
+    th { background: #f9fafb; font-weight: 600; }
+    .preview-wrap {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .kpi {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .kpi .label { font-size: 11px; color: var(--muted); }
+    .kpi .val { font-size: 17px; font-weight: 700; color: var(--primary); }
+    @media print {
+      header, .no-print { display: none !important; }
+      main { grid-template-columns: 1fr; max-width: 100%; }
+      .card { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ALU-CAD Static — Tính cắt &amp; dự toán cửa nhôm kính</h1>
+    <div class="actions no-print">
+      <button class="btn-light" onclick="exportCSV()">Xuất CSV</button>
+      <button class="btn-accent" onclick="window.print()">In phiếu cắt</button>
+      <button class="btn-danger" onclick="clearAll()">Xóa đơn</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="no-print">
+      <div class="card">
+        <h2>1. Nhập thông số bộ cửa</h2>
+        <div class="grid-2">
+          <div class="full">
+            <label>Tên / Mã cửa</label>
+            <input id="doorName" placeholder="VD: Cửa đi WC - D1" value="Cửa đi 1 cánh - D1" />
+          </div>
+          <div>
+            <label>Hệ nhôm</label>
+            <select id="systemSelect" onchange="applySystemDefaults()">
+              <option value="xingfa55">Xingfa 55 (Mở quay)</option>
+              <option value="vp4500">Việt Pháp 4500</option>
+              <option value="slide93">Lùa hệ 93 (2 cánh)</option>
+            </select>
+          </div>
+          <div>
+            <label>Kiểu mở</label>
+            <select id="doorType">
+              <option value="swing1">Mở quay 1 cánh</option>
+              <option value="swing2">Mở quay 2 cánh</option>
+              <option value="slide2">Lùa 2 cánh</option>
+              <option value="fixed">Vách cố định</option>
+            </select>
+          </div>
+          <div>
+            <label>Rộng W (mm)</label>
+            <input id="widthMm" type="number" value="900" min="300" />
+          </div>
+          <div>
+            <label>Cao H (mm)</label>
+            <input id="heightMm" type="number" value="2200" min="300" />
+          </div>
+          <div>
+            <label>Số lượng (bộ)</label>
+            <input id="qty" type="number" value="1" min="1" />
+          </div>
+          <div>
+            <label>Đơn giá kính (đ/m²)</label>
+            <input id="glassPrice" type="number" value="450000" step="10000" />
+          </div>
+          <div>
+            <label>Trừ khung → cánh W (mm)</label>
+            <input id="deductW" type="number" value="76" />
+          </div>
+          <div>
+            <label>Trừ khung → cánh H (mm)</label>
+            <input id="deductH" type="number" value="76" />
+          </div>
+          <div>
+            <label>Trừ kính (mm)</label>
+            <input id="glassDeduct" type="number" value="88" />
+          </div>
+          <div>
+            <label>Đơn giá cây nhôm 6m (đ)</label>
+            <input id="barPrice" type="number" value="420000" step="10000" />
+          </div>
+        </div>
+        <button class="btn-primary" onclick="addDoor()">+ Thêm vào đơn sản xuất</button>
+      </div>
+    </section>
+
+    <section>
+      <div class="card">
+        <h2>2. Tổng quan vật tư &amp; tối ưu cắt cây 6000mm</h2>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="label">Tổng số bộ</div><div class="val" id="kpiQty">0</div></div>
+          <div class="kpi"><div class="label">Ước tính cây nhôm (6m)</div><div class="val" id="kpiBars">0</div></div>
+          <div class="kpi"><div class="label">Tạm tính vật tư</div><div class="val" id="kpiCost">0 đ</div></div>
+        </div>
+        <div class="preview-wrap">
+          <svg id="previewSvg" width="220" height="220" viewBox="0 0 220 220" style="border:1px solid #e5e7eb;background:#f8fafc;border-radius:8px;"></svg>
+          <div id="cutSummary" style="flex:1;font-size:13px;color:#374151;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>3. Bảng chi tiết cắt &amp; dự toán</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Mã cửa</th>
+                <th>Hệ / Kiểu</th>
+                <th>W×H (SL)</th>
+                <th>Cắt cánh (mm)</th>
+                <th>Cắt kính (mm)</th>
+                <th>Thành tiền</th>
+                <th class="no-print"></th>
+              </tr>
+            </thead>
+            <tbody id="doorTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "alu_static_doors_v1";
+    const SYSTEM_PRESETS = {
+      xingfa55: { deductW: 76, deductH: 76, glassDeduct: 88, barPrice: 420000 },
+      vp4500:   { deductW: 70, deductH: 70, glassDeduct: 80, barPrice: 360000 },
+      slide93:  { deductW: 84, deductH: 68, glassDeduct: 96, barPrice: 450000 }
+    };
+    let doors = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+    function applySystemDefaults() {
+      const p = SYSTEM_PRESETS[document.getElementById("systemSelect").value];
+      if (!p) return;
+      document.getElementById("deductW").value = p.deductW;
+      document.getElementById("deductH").value = p.deductH;
+      document.getElementById("glassDeduct").value = p.glassDeduct;
+      document.getElementById("barPrice").value = p.barPrice;
+    }
+
+    function calcDoor(d) {
+      const panels = d.doorType === "swing2" || d.doorType === "slide2" ? 2 : 1;
+      const leafW = d.doorType === "fixed" ? 0 : Math.max(0, (d.widthMm - d.deductW) / panels);
+      const leafH = d.doorType === "fixed" ? 0 : Math.max(0, d.heightMm - d.deductH);
+      const glassW = Math.max(0, (d.widthMm / panels) - d.glassDeduct);
+      const glassH = Math.max(0, d.heightMm - d.glassDeduct);
+      const areaM2 = (d.widthMm * d.heightMm) / 1e6;
+
+      // Danh sách thanh cắt (mm) cho 1 bộ
+      const cuts = [
+        d.widthMm, d.widthMm, d.heightMm, d.heightMm, // khung bao
+        ...(d.doorType === "fixed" ? [] : Array(panels * 2).fill(leafW).concat(Array(panels * 2).fill(leafH)))
+      ];
+
+      const glassCost = areaM2 * d.glassPrice;
+      const frameMeters = (2 * (d.widthMm + d.heightMm)) / 1000;
+      const alumCostEst = frameMeters * (d.barPrice / 6) * 2.2; // ước tính đa thanh
+      const unitCost = glassCost + alumCostEst;
+      return { panels, leafW, leafH, glassW, glassH, areaM2, cuts, totalCost: unitCost * d.qty };
+    }
+
+    // Tối ưu cắt 1D (First Fit Decreasing) trên cây 6000mm
+    function packBars(allCuts, barLen = 6000) {
+      const sorted = [...allCuts].filter(x => x > 0 && x <= barLen).sort((a, b) => b - a);
+      const bins = [];
+      for (const len of sorted) {
+        let placed = false;
+        for (const bin of bins) {
+          if (bin.used + len <= barLen) {
+            bin.used += len;
+            bin.items.push(len);
+            placed = true;
+            break;
+          }
+        }
+        if (!placed) bins.push({ used: len, items: [len] });
+      }
+      const totalUsed = bins.reduce((s, b) => s + b.used, 0);
+      const totalCap = bins.length * barLen;
+      const wastePct = totalCap ? (((totalCap - totalUsed) / totalCap) * 100).toFixed(1) : 0;
+      return { barCount: bins.length, wastePct };
+    }
+
+    function addDoor() {
+      const d = {
+        id: Date.now(),
+        name: document.getElementById("doorName").value.trim() || "Cửa mới",
+        system: document.getElementById("systemSelect").value,
+        doorType: document.getElementById("doorType").value,
+        widthMm: Number(document.getElementById("widthMm").value) || 800,
+        heightMm: Number(document.getElementById("heightMm").value) || 2000,
+        qty: Math.max(1, Number(document.getElementById("qty").value) || 1),
+        glassPrice: Number(document.getElementById("glassPrice").value) || 0,
+        deductW: Number(document.getElementById("deductW").value) || 0,
+        deductH: Number(document.getElementById("deductH").value) || 0,
+        glassDeduct: Number(document.getElementById("glassDeduct").value) || 0,
+        barPrice: Number(document.getElementById("barPrice").value) || 0
+      };
+      doors.push(d);
+      saveAndRender(d);
+    }
+
+    function removeDoor(id) {
+      doors = doors.filter(x => x.id !== id);
+      saveAndRender(doors[doors.length - 1]);
+    }
+
+    function clearAll() {
+      if (!confirm("Xóa toàn bộ đơn hiện tại?")) return;
+      doors = [];
+      saveAndRender(null);
+    }
+
+    function saveAndRender(previewDoor) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(doors));
+      render(previewDoor);
+    }
+
+    function drawPreview(d) {
+      const svg = document.getElementById("previewSvg");
+      if (!d) { svg.innerHTML = ""; return; }
+      const pad = 20;
+      const ratio = Math.min((220 - pad * 2) / d.widthMm, (220 - pad * 2) / d.heightMm);
+      const w = d.widthMm * ratio;
+      const h = d.heightMm * ratio;
+      const x = (220 - w) / 2;
+      const y = (220 - h) / 2;
+      const panels = d.doorType === "swing2" || d.doorType === "slide2" ? 2 : 1;
+      let inner = "";
+      for (let i = 0; i < panels; i++) {
+        const px = x + 8 + (i * (w - 16)) / panels;
+        const pw = (w - 16) / panels - 4;
+        inner += `<rect x="${px}" y="${y + 8}" width="${Math.max(4, pw)}" height="${Math.max(4, h - 16)}" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>`;
+      }
+      svg.innerHTML = `
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#e2e8f0" stroke="#0f4c81" stroke-width="3"/>
+        ${inner}
+        <text x="110" y="212" text-anchor="middle" font-size="11" fill="#334155">${d.widthMm} × ${d.heightMm} mm</text>
+      `;
+    }
+
+    function render(previewDoor = doors[doors.length - 1]) {
+      const tbody = document.getElementById("doorTable");
+      const allCuts = [];
+      let totalQty = 0;
+      let totalCost = 0;
+      let totalArea = 0;
+
+      tbody.innerHTML = doors.map(d => {
+        const c = calcDoor(d);
+        totalQty += d.qty;
+        totalCost += c.totalCost;
+        totalArea += c.areaM2 * d.qty;
+        for (let q = 0; q < d.qty; q++) allCuts.push(...c.cuts);
+
+        const leafText = d.doorType === "fixed" ? "Cố định" : `${c.panels}× (${Math.round(c.leafW)}×${Math.round(c.leafH)})`;
+        return `
+          <tr>
+            <td><strong>${d.name}</strong></td>
+            <td>${d.system} / ${d.doorType}</td>
+            <td>${d.widthMm}×${d.heightMm} (${d.qty})</td>
+            <td>${leafText}</td>
+            <td>${Math.round(c.glassW)}×${Math.round(c.glassH)}</td>
+            <td>${Math.round(c.totalCost).toLocaleString("vi-VN")} đ</td>
+            <td class="no-print"><button onclick="removeDoor(${d.id})">✕</button></td>
+          </tr>
+        `;
+      }).join("");
+
+      const packed = packBars(allCuts);
+      const avgBarPrice = doors.length ? doors[doors.length - 1].barPrice : 0;
+      const barsCost = packed.barCount * avgBarPrice;
+
+      document.getElementById("kpiQty").textContent = totalQty;
+      document.getElementById("kpiBars").textContent = `${packed.barCount} cây`;
+      document.getElementById("kpiCost").textContent = `${Math.round(totalCost + barsCost).toLocaleString("vi-VN")} đ`;
+      document.getElementById("cutSummary").innerHTML = `
+        <div>• Tổng diện tích kính ước tính: <strong>${totalArea.toFixed(2)} m²</strong></div>
+        <div>• Tỷ lệ dư/hao hụt xếp cây 6m: <strong>${packed.wastePct}%</strong></div>
+        <div>• Lưu ý: Công thức trừ khung/cánh hiện là mẫu — hãy hiệu chỉnh theo catalogue thực tế.</div>
+      `;
+      drawPreview(previewDoor);
+    }
+
+    function exportCSV() {
+      const rows = [["TenCua", "He", "Kieu", "Rong_mm", "Cao_mm", "SL", "ThanhTien_VND"]];
+      doors.forEach(d => {
+        const c = calcDoor(d);
+        rows.push([d.name, d.system, d.doorType, d.widthMm, d.heightMm, d.qty, Math.round(c.totalCost)]);
+      });
+      const csv = rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "don-cua-nhom.csv";
+      a.click();
+    }
+
+    render();
+  </script>
+</body>
+</html>
